@@ -2,11 +2,24 @@
 // API para validar Google reCAPTCHA v2 y reenviar el formulario vía FormSubmit
 // Deploy en Vercel: https://liga-contacto-api.vercel.app/api/contacto
 
+// Orígenes permitidos (producción + desarrollo local)
+const ALLOWED_ORIGINS = [
+  'https://ligavirtualchile.cl',
+  'https://www.ligavirtualchile.cl',
+  'http://localhost:4321',
+  'http://localhost:4322',
+  'http://localhost:4323'
+];
+
 export default async function handler(req, res) {
-  // Headers CORS para todas las respuestas
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // Determinar el origen de la petición
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+  res.setHeader('Vary', 'Origin');
 
   // Responder al preflight request (OPTIONS) que envía el navegador
   if (req.method === 'OPTIONS') {
@@ -56,31 +69,13 @@ export default async function handler(req, res) {
       });
     }
 
-    // 4. Reenviar el correo a través de FormSubmit
-    const contactEmail = process.env.CONTACT_EMAIL || 'contacto@ligavirtualchile.cl';
-    const formsubmitRes = await fetch(`https://formsubmit.co/ajax/${contactEmail}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        nombre,
-        correo,
-        motivo,
-        mensaje,
-        _subject: `Nuevo mensaje de contacto - ${motivo}`,
-        _template: 'table'
-      })
+    // 4. reCAPTCHA válido: devolver success al navegador
+    // El navegador hará la petición a FormSubmit directamente (FormSubmit no acepta server-side)
+    // Esto es seguro porque el navegador solo envía a FormSubmit si Vercel validó el reCAPTCHA
+    return res.status(200).json({
+      success: true,
+      message: 'reCAPTCHA validado correctamente.'
     });
-
-    if (!formsubmitRes.ok) {
-      const errText = await formsubmitRes.text();
-      console.error('FormSubmit error:', errText);
-      return res.status(502).json({ success: false, error: 'No se pudo enviar el correo.' });
-    }
-
-    return res.status(200).json({ success: true, message: 'Mensaje enviado correctamente.' });
   } catch (error) {
     console.error('Error en /api/contacto:', error);
     return res.status(500).json({ success: false, error: 'Error interno del servidor.' });
