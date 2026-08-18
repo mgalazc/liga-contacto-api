@@ -1,0 +1,8 @@
+{
+  "name": "liga-contacto-api",
+  "version": "1.0.0",
+  "description": "API para validar reCAPTCHA y reenviar formulario de contacto vía FormSubmit",
+  "main": "api/contacto.js",
+  "type": "module",
+  "dependencies": {}
+}
